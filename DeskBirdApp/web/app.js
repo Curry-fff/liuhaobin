@@ -5,6 +5,12 @@ const state = {
   importItems: [],
   popupReminderId: null,
   recognition: null,
+  voiceBaseText: "",
+  voiceListening: false,
+  voiceStarting: false,
+  voiceStopping: false,
+  voiceHadSpeech: false,
+  voiceError: false,
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -323,31 +329,114 @@ function updateClock() {
   });
 }
 
+function bestSpeechAlternative(result) {
+  let best = result && result[0];
+  if (!result) return null;
+  for (let index = 1; index < result.length; index += 1) {
+    const candidate = result[index];
+    if (
+      candidate &&
+      candidate.transcript &&
+      (!best || !best.transcript || candidate.confidence > (best.confidence || 0))
+    ) {
+      best = candidate;
+    }
+  }
+  return best;
+}
+
+function joinSpeechParts(parts) {
+  return parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+}
+
+function setVoiceListening(listening) {
+  state.voiceListening = listening;
+  $("#mic").classList.toggle("listening", listening);
+  $("#mic").setAttribute("aria-pressed", String(listening));
+}
+
+function voiceErrorMessage(code) {
+  const messages = {
+    "not-allowed": "麦克风权限被拒绝，请在浏览器地址栏中允许麦克风。",
+    "service-not-allowed": "浏览器禁止了语音识别服务，请检查隐私设置。",
+    "audio-capture": "没有检测到可用麦克风，请检查设备连接。",
+    network: "语音识别服务暂时联网失败，请稍后重试或使用文字输入。",
+    "no-speech": "没有听到清晰语音，请靠近麦克风后重试。",
+    "language-not-supported": "当前浏览器不支持中文语音识别。",
+    aborted: "语音识别已停止。",
+  };
+  return messages[code] || "语音识别失败，已保留文字输入。";
+}
+
 function setupVoice() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    $("#voice-state").textContent = "当前浏览器不支持语音识别，请使用文字输入。";
+    $("#voice-state").textContent =
+      "当前浏览器不支持语音识别，请使用 Edge、Chrome 或文字输入。";
     return;
   }
   state.recognition = new SpeechRecognition();
   state.recognition.lang = "zh-CN";
-  state.recognition.interimResults = false;
-  state.recognition.maxAlternatives = 1;
+  state.recognition.continuous = true;
+  state.recognition.interimResults = true;
+  state.recognition.maxAlternatives = 5;
   state.recognition.onstart = () => {
-    $("#mic").classList.add("listening");
-    $("#voice-state").textContent = "正在听，请说一句话…";
+    state.voiceStarting = false;
+    state.voiceError = false;
+    setVoiceListening(true);
+    $("#voice-state").textContent = "正在听，请自然说话；说完后再点一次麦克风结束。";
   };
   state.recognition.onend = () => {
-    $("#mic").classList.remove("listening");
+    state.voiceStarting = false;
+    setVoiceListening(false);
+    if (state.voiceError) {
+      state.voiceStopping = false;
+      return;
+    }
+    const input = $("#chat-input");
+    if (state.voiceHadSpeech && input.value.trim()) {
+      $("#voice-state").textContent = "识别完成，请校对文字后点击发送。";
+      input.focus();
+    } else if (!state.voiceStopping) {
+      $("#voice-state").textContent = "没有识别到内容，请重试或使用文字输入。";
+    }
+    state.voiceStopping = false;
   };
-  state.recognition.onerror = () => {
-    $("#voice-state").textContent = "语音识别失败，已保留文字输入。";
+  state.recognition.onerror = (event) => {
+    state.voiceStarting = false;
+    state.voiceError = true;
+    setVoiceListening(false);
+    $("#voice-state").textContent = voiceErrorMessage(event.error);
     $("#chat-input").focus();
   };
   state.recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript;
-    $("#voice-state").textContent = `识别到：${transcript}`;
-    sendMessage(transcript);
+    const finalParts = [];
+    const interimParts = [];
+    for (let index = 0; index < event.results.length; index += 1) {
+      const result = event.results[index];
+      const alternative = bestSpeechAlternative(result);
+      if (!alternative || !alternative.transcript) continue;
+      if (result.isFinal) {
+        finalParts.push(alternative.transcript);
+      } else {
+        interimParts.push(alternative.transcript);
+      }
+    }
+    const finalText = joinSpeechParts(finalParts);
+    const interimText = joinSpeechParts(interimParts);
+    const recognized = joinSpeechParts([finalText, interimText]);
+    state.voiceHadSpeech = Boolean(recognized);
+    $("#chat-input").value = joinSpeechParts([state.voiceBaseText, recognized]);
+    if (interimText) {
+      $("#voice-state").textContent = "正在识别，当前内容已实时填入输入框…";
+    } else if (finalText) {
+      $("#voice-state").textContent = "识别完成，可以继续说，或再点麦克风结束。";
+    }
+  };
+  state.recognition.onspeechend = () => {
+    if (state.voiceListening) {
+      $("#voice-state").textContent = "检测到停顿；可继续说，或再点麦克风结束。";
+    }
   };
 }
 
@@ -463,10 +552,38 @@ function setupEvents() {
   };
   $("#mic").onclick = () => {
     if (!state.recognition) {
-      $("#voice-state").textContent = "当前浏览器不支持语音识别，请使用文字输入。";
+      $("#voice-state").textContent =
+        "当前浏览器不支持语音识别，请使用 Edge、Chrome 或文字输入。";
       return;
     }
-    state.recognition.start();
+    if (state.voiceListening) {
+      state.voiceStopping = true;
+      $("#voice-state").textContent = "正在结束识别…";
+      try {
+        state.recognition.stop();
+      } catch (error) {
+        state.recognition.abort();
+      }
+      return;
+    }
+    if (state.voiceStarting) {
+      $("#voice-state").textContent = "正在启动麦克风，请稍候…";
+      return;
+    }
+    state.voiceBaseText = $("#chat-input").value.trim();
+    state.voiceHadSpeech = false;
+    state.voiceError = false;
+    state.voiceStopping = false;
+    state.voiceStarting = true;
+    try {
+      state.recognition.start();
+    } catch (error) {
+      state.voiceStarting = false;
+      $("#voice-state").textContent =
+        error.name === "InvalidStateError"
+          ? "语音识别已在运行，请稍后重试。"
+          : "无法启动语音识别，请检查浏览器麦克风权限。";
+    }
   };
   $("#demo-reminder").onclick = async () => {
     try {

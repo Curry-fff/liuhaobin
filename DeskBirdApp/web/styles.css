@@ -126,6 +126,7 @@ h1 { margin: 0; font-size: clamp(30px, 3.1vw, 48px); line-height: 1.14; letter-s
 .mic { width: 44px; display: grid; place-items: center; background: #ebe5db; }
 .mic svg { width: 20px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
 .mic.listening { background: #ffe0d2; box-shadow: 0 0 0 4px rgba(242,106,46,.12); }
+.mic.listening svg { stroke: var(--orange-dark); }
 .send { padding: 0 18px; }
 .primary { padding: 10px 16px; background: var(--orange-dark); }
 .primary.wide { width: 100%; margin-top: 8px; }
