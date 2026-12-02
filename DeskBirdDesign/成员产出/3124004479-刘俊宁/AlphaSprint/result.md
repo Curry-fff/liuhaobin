@@ -14,5 +14,6 @@
 | 发布说明 | `AlphaSprint/releases/release-notes-v0.1.0-alpha.7.md` 可通过 API 读取；GitHub Release 按该标签查询返回 404，仓库文件形式的发布说明仍存在。 |
 | 个人交付目录 | 此次读取的主分支树没有 `AlphaSprint/contributions/`，本地有个人模板；提交时需新建对应路径。 |
 
-上述文件存在性依据 Git 树或 API；标签与路径截图见 evidence/。PPT 内容、Vlog 播放及测试执行尚未核验。
+上述文件存在性依据 Git 树或 API；标签与路径截图见 evidence/。本人表示检查结果均已确认；本记录没有补充 PPT 内容、Vlog 播放或测试执行的独立证据，也未说明测试数量差异的原因。
+
 
