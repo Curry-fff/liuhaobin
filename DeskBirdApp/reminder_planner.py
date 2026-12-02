@@ -264,9 +264,9 @@ class ReminderPlanner:
             )
 
         if not isinstance(self.base, LLMPlanner):
-            study_reply = self._study_domain(message)
+            study_reply = self._offline_study_reply(message, memory)
             if study_reply is not None:
-                return self._call("study_hub", study_reply, memory)
+                return study_reply
 
         spec = self.parser.parse(message, now=self.clock())
         if spec:
@@ -294,12 +294,54 @@ class ReminderPlanner:
             self.fallback is not None
             and str(reply.get("text") or "").startswith("调用大模型失败")
         ):
+            study_reply = self._offline_study_reply(message, memory)
+            if study_reply is not None:
+                study_reply["text"] = (
+                    "模型暂不可用，已切换到离线学习域。\n" + study_reply["text"]
+                )
+                return study_reply
             fallback_reply = self.fallback.respond(message, memory)
             fallback_reply["text"] = "模型暂不可用，已切换到离线模式。\n" + fallback_reply[
                 "text"
             ]
             return fallback_reply
         return reply
+
+    def _offline_study_reply(self, message, memory):
+        wants_weak_points = bool(re.search(r"薄弱|弱项|错题|不熟", message))
+        wants_review_cards = bool(
+            re.search(r"复习卡|到期复习|今天.*复习|需要复习", message)
+        )
+        if wants_weak_points and wants_review_cards:
+            weak_reply = self._call(
+                "study_hub", {"action": "weak_points"}, memory
+            )
+            cards_reply = self._call(
+                "study_hub", {"action": "review_cards"}, memory
+            )
+            advice = [
+                "离线复习建议：",
+                "1. 先复习薄弱点中排名最高的主题，并重做最近一次错题。",
+                "2. 今日到期复习卡按重点、一般、了解的顺序完成，答错项立即回到错题本。",
+            ]
+            if "软件测试" in message:
+                advice.append(
+                    "3. 软件测试按等价类、边界值、判定表、场景法依次串联，每种方法至少做一道小案例。"
+                )
+            return {
+                "text": "\n\n".join(
+                    [
+                        weak_reply["text"],
+                        cards_reply["text"],
+                        "\n".join(advice),
+                    ]
+                ),
+                "actions": weak_reply["actions"] + cards_reply["actions"],
+            }
+        route = self._study_domain(message)
+        if route is not None:
+            return self._call("study_hub", route, memory)
+        return None
 
     @staticmethod
     def _study_domain(message):
