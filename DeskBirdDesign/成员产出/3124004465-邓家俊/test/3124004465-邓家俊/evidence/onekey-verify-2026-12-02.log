@@ -1,0 +1,79 @@
+==============================================================
+ 一键验收.bat   开始时间 : 2026-12-02 11:00:56
+ 仓库   : https://github.com/Siruetto/liuhaobin
+ 版本   : v0.1.0-alpha.7  (commit a777c2c)
+ 执行人 : 3124004465 邓家俊
+ 说明   : 双击 一键验收.bat 的等价执行，仅设 PYTHONWARNINGS 屏蔽 ResourceWarning 以让输出可读
+==============================================================
+[1/3] Running automated tests
+test_conflict_between_imported_items (tests.test_conflict.ConflictCheckerTest.test_conflict_between_imported_items) ... ok
+test_course_conflict (tests.test_conflict.ConflictCheckerTest.test_course_conflict) ... ok
+test_no_conflict (tests.test_conflict.ConflictCheckerTest.test_no_conflict) ... ok
+test_reminder_conflict_and_suggestion (tests.test_conflict.ConflictCheckerTest.test_reminder_conflict_and_suggestion) ... ok
+test_add_then_list_reminder (tests.test_integration.IntegrationTest.test_add_then_list_reminder) ... ok
+test_due_reminder_returns_notification (tests.test_integration.IntegrationTest.test_due_reminder_returns_notification) ... ok
+test_old_calculator_still_works (tests.test_integration.IntegrationTest.test_old_calculator_still_works) ... ok
+test_schedule_query (tests.test_integration.IntegrationTest.test_schedule_query) ... ok
+test_tool_count_stays_at_ten (tests.test_integration.IntegrationTest.test_tool_count_stays_at_ten) ... ok
+test_answer_card_schedules_next_review (tests.test_learning_domains.LearningDomainsTest.test_answer_card_schedules_next_review) ... ok
+test_daily_plan_uses_urgent_tasks (tests.test_learning_domains.LearningDomainsTest.test_daily_plan_uses_urgent_tasks) ... ok
+test_exam_generates_study_tasks (tests.test_learning_domains.LearningDomainsTest.test_exam_generates_study_tasks) ... ok
+test_focus_pauses_resumes_and_tracks_interruptions (tests.test_learning_domains.LearningDomainsTest.test_focus_pauses_resumes_and_tracks_interruptions) ... ok
+test_focus_rejects_a_second_active_session (tests.test_learning_domains.LearningDomainsTest.test_focus_rejects_a_second_active_session) ... ok
+test_mistakes_and_wrong_cards_form_weak_points (tests.test_learning_domains.LearningDomainsTest.test_mistakes_and_wrong_cards_form_weak_points) ... ok
+test_note_creates_summary_and_cards (tests.test_learning_domains.LearningDomainsTest.test_note_creates_summary_and_cards) ... ok
+test_paper_outline (tests.test_learning_domains.LearningDomainsTest.test_paper_outline) ... ok
+test_rejects_empty_task (tests.test_learning_domains.LearningDomainsTest.test_rejects_empty_task) ... ok
+test_parses_daily_statement (tests.test_notice_parser.NoticeParserTest.test_parses_daily_statement) ... ok
+test_parses_multiple_notices (tests.test_notice_parser.NoticeParserTest.test_parses_multiple_notices) ... ok
+test_reports_unparsed_line (tests.test_notice_parser.NoticeParserTest.test_reports_unparsed_line) ... ok
+test_chinese_hour (tests.test_reminder_parser.ReminderParserTest.test_chinese_hour) ... ok
+test_daily (tests.test_reminder_parser.ReminderParserTest.test_daily) ... ok
+test_half_hour_from_now (tests.test_reminder_parser.ReminderParserTest.test_half_hour_from_now) ... ok
+test_hours_from_now (tests.test_reminder_parser.ReminderParserTest.test_hours_from_now) ... ok
+test_interval (tests.test_reminder_parser.ReminderParserTest.test_interval) ... ok
+test_minutes_from_now (tests.test_reminder_parser.ReminderParserTest.test_minutes_from_now) ... ok
+test_non_reminder_is_not_parsed (tests.test_reminder_parser.ReminderParserTest.test_non_reminder_is_not_parsed) ... ok
+test_past_time_without_date_moves_to_tomorrow (tests.test_reminder_parser.ReminderParserTest.test_past_time_without_date_moves_to_tomorrow) ... ok
+test_today_without_date (tests.test_reminder_parser.ReminderParserTest.test_today_without_date) ... ok
+test_tomorrow_morning_shortcut (tests.test_reminder_parser.ReminderParserTest.test_tomorrow_morning_shortcut) ... ok
+test_tomorrow_once (tests.test_reminder_parser.ReminderParserTest.test_tomorrow_once) ... ok
+test_tonight_shortcut (tests.test_reminder_parser.ReminderParserTest.test_tonight_shortcut) ... ok
+test_weekday (tests.test_reminder_parser.ReminderParserTest.test_weekday) ... ok
+test_add_and_reload (tests.test_scheduler.SchedulerTest.test_add_and_reload) ... ok
+test_daily_reschedules_next_day (tests.test_scheduler.SchedulerTest.test_daily_reschedules_next_day) ... ok
+test_interval_requires_positive_minutes (tests.test_scheduler.SchedulerTest.test_interval_requires_positive_minutes) ... ok
+test_interval_reschedules (tests.test_scheduler.SchedulerTest.test_interval_reschedules) ... ok
+test_invalid_repeat_type (tests.test_scheduler.SchedulerTest.test_invalid_repeat_type) ... ok
+test_once_fires_and_becomes_done (tests.test_scheduler.SchedulerTest.test_once_fires_and_becomes_done) ... ok
+test_snooze (tests.test_scheduler.SchedulerTest.test_snooze) ... ok
+test_chat_endpoint (tests.test_web.WebServerTest.test_chat_endpoint) ... ok
+test_commit_notice_endpoint (tests.test_web.WebServerTest.test_commit_notice_endpoint) ... ok
+test_conflict_endpoint (tests.test_web.WebServerTest.test_conflict_endpoint) ... ok
+test_create_and_complete_reminder (tests.test_web.WebServerTest.test_create_and_complete_reminder) ... ok
+test_create_note_and_get_review_cards (tests.test_web.WebServerTest.test_create_note_and_get_review_cards) ... ok
+test_create_paper (tests.test_web.WebServerTest.test_create_paper) ... ok
+test_create_task_and_generate_plan (tests.test_web.WebServerTest.test_create_task_and_generate_plan) ... ok
+test_domain_scripts_are_served (tests.test_web.WebServerTest.test_domain_scripts_are_served) ... ok
+test_due_event_is_returned_once (tests.test_web.WebServerTest.test_due_event_is_returned_once) ... ok
+test_focus_session_endpoints (tests.test_web.WebServerTest.test_focus_session_endpoints) ... ok
+test_generate_exam_tasks (tests.test_web.WebServerTest.test_generate_exam_tasks) ... ok
+test_index_is_served (tests.test_web.WebServerTest.test_index_is_served) ... ok
+test_learning_domain_overviews (tests.test_web.WebServerTest.test_learning_domain_overviews) ... ok
+test_mistake_endpoint_creates_weak_point (tests.test_web.WebServerTest.test_mistake_endpoint_creates_weak_point) ... ok
+test_parse_notice_endpoint (tests.test_web.WebServerTest.test_parse_notice_endpoint) ... ok
+test_status (tests.test_web.WebServerTest.test_status) ... ok
+test_tools_are_ten (tests.test_web.WebServerTest.test_tools_are_ten) ... ok
+
+----------------------------------------------------------------------
+Ran 58 tests in 9.710s
+
+OK
+[2/3] Starting the web app
+[3/3] Checking the public API
+Verification passed
+请按任意键继续. . . 
+==============================================================
+ 一键验收.bat   结束时间 : 2026-12-02 11:01:08
+ 结果   : 58 个自动化测试通过，API 自检 passed
+==============================================================
