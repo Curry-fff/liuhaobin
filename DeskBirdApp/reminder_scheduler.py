@@ -114,6 +114,13 @@ class ReminderScheduler:
             )
         return cursor.rowcount > 0
 
+    def delete(self, reminder_id):
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM reminder WHERE reminder_id = ?", (int(reminder_id),)
+            )
+        return cursor.rowcount > 0
+
     def snooze(self, reminder_id, minutes=10, now=None):
         current = now or datetime.datetime.now()
         next_at = _format_time(current + datetime.timedelta(minutes=int(minutes)))

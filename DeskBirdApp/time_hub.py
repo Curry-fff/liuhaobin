@@ -132,6 +132,17 @@ class TimeStore:
             )
         return cursor.rowcount > 0
 
+    def delete_task(self, task_id):
+        with connect_database(self.db_path) as connection:
+            connection.execute(
+                "UPDATE focus_session SET task_id = NULL WHERE task_id = ?",
+                (int(task_id),),
+            )
+            cursor = connection.execute(
+                "DELETE FROM study_task WHERE task_id = ?", (int(task_id),)
+            )
+        return cursor.rowcount > 0
+
     def build_daily_plan(self, day, start_time="19:00", end_time="22:00"):
         try:
             datetime.datetime.strptime(day, DATE_FORMAT)
@@ -269,6 +280,22 @@ class TimeStore:
             )
         return created
 
+    def delete_exam(self, exam_id):
+        source = "exam:{}".format(int(exam_id))
+        with connect_database(self.db_path) as connection:
+            connection.execute(
+                "UPDATE focus_session SET task_id = NULL "
+                "WHERE task_id IN (SELECT task_id FROM study_task WHERE source = ?)",
+                (source,),
+            )
+            connection.execute(
+                "DELETE FROM study_task WHERE source = ?", (source,)
+            )
+            cursor = connection.execute(
+                "DELETE FROM exam WHERE exam_id = ?", (int(exam_id),)
+            )
+        return cursor.rowcount > 0
+
     def start_focus(self, title="", task_id=None, planned_minutes=25, now=None):
         current = now_or_default(now)
         with connect_database(self.db_path) as connection:
@@ -398,6 +425,26 @@ class TimeStore:
                 (seconds, current.strftime(FOCUS_TIME_FORMAT), int(focus_id)),
             )
         return self.get_focus(focus_id, current)
+
+    def delete_focus_session(self, focus_id):
+        with connect_database(self.db_path) as connection:
+            row = connection.execute(
+                "SELECT status FROM focus_session WHERE focus_id = ?",
+                (int(focus_id),),
+            ).fetchone()
+            if row is None:
+                return False
+            if row["status"] in ("running", "paused"):
+                raise StudyError("请先结束当前专注，再删除这条记录")
+            connection.execute(
+                "DELETE FROM focus_interruption WHERE focus_id = ?",
+                (int(focus_id),),
+            )
+            connection.execute(
+                "DELETE FROM focus_session WHERE focus_id = ?",
+                (int(focus_id),),
+            )
+        return True
 
     def focus_overview(self, now=None):
         current = now_or_default(now)

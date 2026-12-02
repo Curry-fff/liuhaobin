@@ -77,3 +77,7 @@ class Memory:
         self.turns = []
         self.facts = {}
         self.save()
+
+    def clear_history(self):
+        self.turns = []
+        self.save()

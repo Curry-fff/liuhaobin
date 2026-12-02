@@ -46,7 +46,10 @@
         <div class="chat-panel">
           <div class="section-head">
             <div><span class="label">对话</span><h2>说一句，它真的去做</h2></div>
-            <span class="status-chip"><i></i><span id="agent-status">在线</span></span>
+            <div class="head-actions">
+              <span class="status-chip"><i></i><span id="agent-status">在线</span></span>
+              <button class="ghost delete-action" id="clear-conversation" type="button">清空对话</button>
+            </div>
           </div>
           <div class="chat-log" id="chat-log">
             <article class="message bot">
@@ -113,9 +116,12 @@
               <label class="full">课表内容
                 <textarea id="schedule-text" rows="7" placeholder="每行一门课，例如：&#10;周一 08:30-10:00 软件工程 @博学楼302&#10;周三 14:00-15:30 数据库原理 @实验楼401"></textarea>
               </label>
-              <label>导入文本或 CSV 文件<input id="schedule-file" type="file" accept=".txt,.csv,text/plain,text/csv"></label>
-              <button class="primary" type="submit">保存课表</button>
-              <button class="ghost" id="reset-schedule" type="button">恢复示例课表</button>
+              <label class="full">导入文本或 CSV 文件<input id="schedule-file" type="file" accept=".txt,.csv,text/plain,text/csv"></label>
+              <div class="schedule-actions full">
+                <button class="primary" type="submit">保存课表</button>
+                <button class="ghost" id="reset-schedule" type="button">恢复示例课表</button>
+                <button class="ghost delete-action" id="clear-schedule" type="button">清空课表</button>
+              </div>
             </form>
             <div class="study-list" id="schedule-preview"></div>
           </div>
@@ -146,7 +152,7 @@
             </div>
             <div class="study-columns">
               <div><h3>自动计划</h3><div class="study-list" id="plan-list"></div></div>
-              <div><h3>待完成任务</h3><div class="study-list" id="task-list"></div></div>
+              <div><h3>学习任务</h3><div class="study-list" id="task-list"></div></div>
             </div>
           </div>
 
@@ -368,6 +374,19 @@
         <button class="ghost" type="button" id="commit-notice" disabled>确认加入提醒</button>
       </div>
       <div class="import-preview" id="import-preview"></div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="delete-modal" role="dialog" aria-modal="true">
+    <div class="modal-card delete-modal-card">
+      <p class="label">确认删除</p>
+      <h2 id="delete-title">删除这条内容？</h2>
+      <p id="delete-message" class="delete-message"></p>
+      <p id="delete-detail" class="delete-detail"></p>
+      <div class="delete-dialog-actions">
+        <button class="ghost" id="delete-cancel" type="button">取消</button>
+        <button class="danger-button" id="delete-confirm" type="button">确认删除</button>
+      </div>
     </div>
   </div>
 

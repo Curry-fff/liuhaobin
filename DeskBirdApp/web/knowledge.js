@@ -91,7 +91,21 @@ function renderMistakes() {
       await refreshKnowledge();
       showToast(mistake.status === "mastered" ? "已重新加入错题本" : "已标记掌握");
     };
-    actions.appendChild(review);
+    actions.append(
+      review,
+      createDeleteButton({
+        title: "删除错题",
+        message: `删除“${mistake.question}”？`,
+        detail: "删除后，该错题会从薄弱知识点排名中移除。",
+        onConfirm: async () => {
+          await api(`/api/knowledge/mistakes/${mistake.mistake_id}`, {
+            method: "DELETE",
+          });
+          await refreshKnowledge();
+          showToast("错题已删除");
+        },
+      }),
+    );
     item.appendChild(actions);
     list.appendChild(item);
   });
@@ -125,22 +139,19 @@ function renderNotes() {
     }
     const actions = document.createElement("div");
     actions.className = "study-actions";
-    const remove = document.createElement("button");
-    remove.textContent = "删除笔记及复习卡";
-    remove.onclick = async () => {
-      const confirmed = window.confirm(
-        `删除“${note.title}”及它生成的全部复习卡？此操作无法撤销。`,
-      );
-      if (!confirmed) return;
-      try {
-        await api(`/api/knowledge/notes/${note.note_id}`, {method: "DELETE"});
-        await refreshKnowledge();
-        showToast("课程笔记及其复习卡已删除");
-      } catch (error) {
-        showToast(error.message);
-      }
-    };
-    actions.appendChild(remove);
+    actions.appendChild(
+      createDeleteButton({
+        label: "删除笔记",
+        title: "删除课程笔记",
+        message: `删除“${note.title}”及它生成的全部复习卡？`,
+        detail: "课程笔记和对应复习卡会一起删除。",
+        onConfirm: async () => {
+          await api(`/api/knowledge/notes/${note.note_id}`, {method: "DELETE"});
+          await refreshKnowledge();
+          showToast("课程笔记及其复习卡已删除");
+        },
+      }),
+    );
     item.appendChild(actions);
     list.appendChild(item);
   });
@@ -188,19 +199,16 @@ function renderReviewCards() {
     forgotten.textContent = "没记住";
     forgotten.className = "hidden";
     forgotten.onclick = () => answerReviewCard(card.card_id, false);
-    const remove = document.createElement("button");
-    remove.textContent = "删除这张卡";
-    remove.onclick = async () => {
-      const confirmed = window.confirm("删除这张复习卡？此操作无法撤销。");
-      if (!confirmed) return;
-      try {
+    const remove = createDeleteButton({
+      title: "删除复习卡",
+      message: `删除“${card.question}”？`,
+      detail: "只会删除这一张卡，课程笔记和其他卡片会保留。",
+      onConfirm: async () => {
         await api(`/api/knowledge/cards/${card.card_id}`, {method: "DELETE"});
         await refreshKnowledge();
         showToast("复习卡已删除");
-      } catch (error) {
-        showToast(error.message);
-      }
-    };
+      },
+    });
     reveal.onclick = () => {
       answer.classList.remove("hidden");
       reveal.classList.add("hidden");

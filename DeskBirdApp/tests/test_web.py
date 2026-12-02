@@ -101,6 +101,12 @@ class WebServerTest(unittest.TestCase):
         )
         self.assertEqual(200, status)
         self.assertEqual([], self.state.scheduler.list("pending"))
+        status, _ = self.request(
+            "/api/reminders/{}".format(reminder_id),
+            "DELETE",
+        )
+        self.assertEqual(200, status)
+        self.assertIsNone(self.state.scheduler.get(reminder_id))
 
     def test_due_event_is_returned_once(self):
         self.state.scheduler.add("演示", "2026-11-23 10:00")
@@ -189,6 +195,12 @@ class WebServerTest(unittest.TestCase):
             },
         )
         self.assertEqual("复习数据库", plan["blocks"][0]["title"])
+        status, _ = self.request(
+            "/api/time/tasks/{}".format(created["task"]["task_id"]),
+            "DELETE",
+        )
+        self.assertEqual(200, status)
+        self.assertIsNone(self.state.time_store.get_task(created["task"]["task_id"]))
 
     def test_create_note_and_get_review_cards(self):
         _, created = self.request(
@@ -299,6 +311,10 @@ class WebServerTest(unittest.TestCase):
             {},
         )
         self.assertGreaterEqual(len(tasks["tasks"]), 1)
+        exam_id = created["exam"]["exam_id"]
+        status, _ = self.request("/api/time/exams/{}".format(exam_id), "DELETE")
+        self.assertEqual(200, status)
+        self.assertIsNone(self.state.time_store.get_exam(exam_id))
 
     def test_create_paper(self):
         status, data = self.request(
@@ -338,6 +354,16 @@ class WebServerTest(unittest.TestCase):
         with urllib.request.urlopen(request, timeout=3) as response:
             self.assertEqual(206, response.status)
             self.assertEqual(b"%PDF", response.read())
+        stored_pdf = self.state.reading_store.get_paper(paper_id)["file_path"]
+        pdf_path = os.path.join(self.state.papers_dir, stored_pdf)
+        self.assertTrue(os.path.exists(pdf_path))
+        status, _ = self.request(
+            "/api/reading/papers/{}".format(paper_id),
+            "DELETE",
+        )
+        self.assertEqual(200, status)
+        self.assertIsNone(self.state.reading_store.get_paper(paper_id))
+        self.assertFalse(os.path.exists(pdf_path))
 
     def test_paper_question_endpoint_updates_outline_and_history(self):
         paper = self.state.reading_store.add_paper(
@@ -397,6 +423,23 @@ class WebServerTest(unittest.TestCase):
         )
         self.assertEqual("course", conflict["conflicts"][0]["type"])
 
+    def test_clear_conversation_and_schedule(self):
+        self.request("/api/chat", "POST", {"message": "记住这条临时对话"})
+        status, _ = self.request("/api/conversation", "DELETE")
+        self.assertEqual(200, status)
+        _, conversation = self.request("/api/conversation")
+        self.assertEqual([], conversation["messages"])
+
+        self.request(
+            "/api/schedule/import",
+            "POST",
+            {"text": "周一 09:00-10:30 临时课程 @教1-101"},
+        )
+        status, _ = self.request("/api/schedule", "DELETE")
+        self.assertEqual(200, status)
+        _, schedule = self.request("/api/schedule")
+        self.assertEqual([], schedule["courses"])
+
     def test_focus_session_endpoints(self):
         status, created = self.request(
             "/api/time/focus/start",
@@ -423,6 +466,12 @@ class WebServerTest(unittest.TestCase):
             {},
         )
         self.assertEqual("completed", finished["focus"]["status"])
+        status, _ = self.request(
+            "/api/time/focus/{}".format(focus_id),
+            "DELETE",
+        )
+        self.assertEqual(200, status)
+        self.assertIsNone(self.state.time_store.get_focus(focus_id))
 
     def test_mistake_endpoint_creates_weak_point(self):
         status, created = self.request(
@@ -448,6 +497,12 @@ class WebServerTest(unittest.TestCase):
         self.assertEqual("mastered", reviewed["mistake"]["status"])
         _, after_review = self.request("/api/knowledge/overview")
         self.assertEqual([], after_review["weak_points"])
+        status, _ = self.request(
+            "/api/knowledge/mistakes/{}".format(mistake_id),
+            "DELETE",
+        )
+        self.assertEqual(200, status)
+        self.assertIsNone(self.state.knowledge_store.get_mistake(mistake_id))
 
 
 if __name__ == "__main__":

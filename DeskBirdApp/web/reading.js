@@ -72,6 +72,36 @@ function renderPapers() {
       };
       actions.appendChild(button);
     });
+    actions.appendChild(
+      createDeleteButton({
+        title: "删除论文",
+        message: `删除“${paper.title}”及其阅读记录？`,
+        detail: paper.file_name
+          ? "本地 PDF、结构化阅读卡和问答记录会一起删除。"
+          : "结构化阅读卡和问答记录会一起删除。",
+        onConfirm: async () => {
+          await api(`/api/reading/papers/${paper.paper_id}`, {
+            method: "DELETE",
+          });
+          if (readingState.activePaperId === paper.paper_id) {
+            readingState.activePaperId = null;
+            readingState.activePaper = null;
+            readingState.turns = [];
+            $("#paper-preview").src = "about:blank";
+            $("#paper-preview").classList.add("hidden");
+            $("#paper-preview-empty").classList.remove("hidden");
+            $("#paper-preview-empty").textContent = "从下方论文队列选择一篇 PDF 开始阅读。";
+            $("#paper-preview-title").textContent = "尚未选择论文";
+            $("#open-pdf").classList.add("hidden");
+            $("#paper-active-outline").textContent = "尚未选择论文。";
+            $("#paper-active-notes").textContent = "";
+            renderPaperTurns();
+          }
+          await refreshReading();
+          showToast("论文及关联记录已删除");
+        },
+      }),
+    );
     item.append(venue, outline, actions);
     list.appendChild(item);
   });

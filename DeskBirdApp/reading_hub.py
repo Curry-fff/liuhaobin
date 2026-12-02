@@ -149,6 +149,19 @@ class ReadingStore:
             )
         return self.get_paper(paper_id) if cursor.rowcount else None
 
+    def delete_paper(self, paper_id):
+        paper = self.get_paper(paper_id)
+        if not paper:
+            return None
+        with connect_database(self.db_path) as connection:
+            connection.execute(
+                "DELETE FROM paper_turn WHERE paper_id = ?", (int(paper_id),)
+            )
+            connection.execute(
+                "DELETE FROM paper WHERE paper_id = ?", (int(paper_id),)
+            )
+        return paper
+
     def set_outline(self, paper_id, outline):
         items = [str(item).strip() for item in outline or [] if str(item).strip()]
         if not items:

@@ -54,6 +54,11 @@ class SchedulerTest(unittest.TestCase):
         )
         self.assertEqual("2026-11-23 21:10", updated["remind_at"])
 
+    def test_delete_reminder(self):
+        reminder = self.scheduler.add("删除我", "2026-11-23 21:00")
+        self.assertTrue(self.scheduler.delete(reminder["reminder_id"]))
+        self.assertIsNone(self.scheduler.get(reminder["reminder_id"]))
+
     def test_invalid_repeat_type(self):
         with self.assertRaises(SchedulerError):
             self.scheduler.add("x", "2026-11-23 21:00", "none", 0)

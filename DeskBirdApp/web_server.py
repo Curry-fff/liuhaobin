@@ -204,6 +204,20 @@ class AppState:
         )
         return {"translation": translated, "turn": turn}
 
+    def delete_paper(self, paper_id):
+        paper = self.reading_store.delete_paper(int(paper_id))
+        if not paper:
+            return False
+        if paper.get("file_path"):
+            root = os.path.realpath(self.papers_dir)
+            path = os.path.realpath(os.path.join(root, paper["file_path"]))
+            if os.path.commonpath((root, path)) == root and os.path.isfile(path):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+        return True
+
 
 def create_server(state, host="127.0.0.1", port=0):
     class Handler(BaseHTTPRequestHandler):
@@ -247,7 +261,7 @@ def create_server(state, host="127.0.0.1", port=0):
                 self._json(
                     {
                         "reminders": self.app_state.scheduler.list("pending"),
-                        "tasks": self.app_state.time_store.list_tasks("pending"),
+                        "tasks": self.app_state.time_store.list_tasks(None),
                         "exams": self.app_state.time_store.list_exams(),
                         "focus": self.app_state.time_store.focus_overview(
                             self.app_state.clock()
@@ -767,6 +781,12 @@ def create_server(state, host="127.0.0.1", port=0):
             path = urlparse(self.path).path
             note_match = re.fullmatch(r"/api/knowledge/notes/(\d+)", path)
             card_match = re.fullmatch(r"/api/knowledge/cards/(\d+)", path)
+            mistake_match = re.fullmatch(r"/api/knowledge/mistakes/(\d+)", path)
+            reminder_match = re.fullmatch(r"/api/reminders/(\d+)", path)
+            task_match = re.fullmatch(r"/api/time/tasks/(\d+)", path)
+            exam_match = re.fullmatch(r"/api/time/exams/(\d+)", path)
+            focus_match = re.fullmatch(r"/api/time/focus/(\d+)", path)
+            paper_match = re.fullmatch(r"/api/reading/papers/(\d+)", path)
             if note_match:
                 changed = self.app_state.knowledge_store.delete_note(
                     int(note_match.group(1))
@@ -783,6 +803,70 @@ def create_server(state, host="127.0.0.1", port=0):
                 if not changed:
                     self._json({"error": "没有找到该复习卡"}, status=404)
                     return
+                self._json({"ok": True})
+                return
+            if mistake_match:
+                changed = self.app_state.knowledge_store.delete_mistake(
+                    int(mistake_match.group(1))
+                )
+                if not changed:
+                    self._json({"error": "没有找到该错题"}, status=404)
+                    return
+                self._json({"ok": True})
+                return
+            if reminder_match:
+                changed = self.app_state.scheduler.delete(
+                    int(reminder_match.group(1))
+                )
+                if not changed:
+                    self._json({"error": "没有找到该提醒"}, status=404)
+                    return
+                self._json({"ok": True})
+                return
+            if task_match:
+                changed = self.app_state.time_store.delete_task(
+                    int(task_match.group(1))
+                )
+                if not changed:
+                    self._json({"error": "没有找到该学习任务"}, status=404)
+                    return
+                self._json({"ok": True})
+                return
+            if exam_match:
+                changed = self.app_state.time_store.delete_exam(
+                    int(exam_match.group(1))
+                )
+                if not changed:
+                    self._json({"error": "没有找到该考试"}, status=404)
+                    return
+                self._json({"ok": True})
+                return
+            if focus_match:
+                try:
+                    changed = self.app_state.time_store.delete_focus_session(
+                        int(focus_match.group(1))
+                    )
+                except DomainError as error:
+                    self._json({"error": str(error)}, status=400)
+                    return
+                if not changed:
+                    self._json({"error": "没有找到该专注记录"}, status=404)
+                    return
+                self._json({"ok": True})
+                return
+            if paper_match:
+                changed = self.app_state.delete_paper(int(paper_match.group(1)))
+                if not changed:
+                    self._json({"error": "没有找到该论文"}, status=404)
+                    return
+                self._json({"ok": True})
+                return
+            if path == "/api/conversation":
+                self.app_state.agent.memory.clear_history()
+                self._json({"ok": True})
+                return
+            if path == "/api/schedule":
+                self.app_state.schedule_store.clear()
                 self._json({"ok": True})
                 return
             self._json({"error": "not found"}, status=404)

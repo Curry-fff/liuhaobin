@@ -51,6 +51,57 @@ async function runBusy(button, label, task) {
   }
 }
 
+function confirmDelete({title, message, detail = ""}) {
+  const modal = $("#delete-modal");
+  $("#delete-title").textContent = title;
+  $("#delete-message").textContent = message;
+  $("#delete-detail").textContent = detail;
+  $("#delete-detail").classList.toggle("hidden", !detail);
+  modal.classList.remove("hidden");
+  $("#delete-cancel").focus();
+  return new Promise((resolve) => {
+    const finish = (result) => {
+      modal.classList.add("hidden");
+      $("#delete-cancel").onclick = null;
+      $("#delete-confirm").onclick = null;
+      modal.onclick = null;
+      document.removeEventListener("keydown", onKey);
+      resolve(result);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") finish(false);
+    };
+    $("#delete-cancel").onclick = () => finish(false);
+    $("#delete-confirm").onclick = () => finish(true);
+    modal.onclick = (event) => {
+      if (event.target === modal) finish(false);
+    };
+    document.addEventListener("keydown", onKey);
+  });
+}
+
+function createDeleteButton({
+  label = "删除",
+  title,
+  message,
+  detail = "",
+  onConfirm,
+}) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "delete-action";
+  button.textContent = label;
+  button.onclick = async () => {
+    if (!(await confirmDelete({title, message, detail}))) return;
+    try {
+      await onConfirm();
+    } catch (error) {
+      showToast(error.message);
+    }
+  };
+  return button;
+}
+
 function addMessage(role, text, actions = []) {
   const log = $("#chat-log");
   const article = document.createElement("article");
@@ -125,16 +176,33 @@ function reminderCard(reminder, showActions = true) {
         ? "已过期，等待处理"
         : "待处理";
   card.appendChild(status);
-  if (showActions && reminder.status === "pending") {
+  if (showActions) {
     const actions = document.createElement("div");
     actions.className = "reminder-actions";
-    const done = document.createElement("button");
-    done.textContent = "完成";
-    done.onclick = () => updateReminder(reminder.reminder_id, "done");
-    const snooze = document.createElement("button");
-    snooze.textContent = "推迟 10 分钟";
-    snooze.onclick = () => updateReminder(reminder.reminder_id, "snooze");
-    actions.append(done, snooze);
+    if (reminder.status === "pending") {
+      const done = document.createElement("button");
+      done.textContent = "完成";
+      done.onclick = () => updateReminder(reminder.reminder_id, "done");
+      const snooze = document.createElement("button");
+      snooze.textContent = "推迟 10 分钟";
+      snooze.onclick = () => updateReminder(reminder.reminder_id, "snooze");
+      actions.append(done, snooze);
+    }
+    actions.appendChild(
+      createDeleteButton({
+        title: "删除提醒",
+        message: `删除“${reminder.content}”？`,
+        detail: "删除后不会再触发，也不会出现在提醒历史中。",
+        onConfirm: async () => {
+          await api(`/api/reminders/${reminder.reminder_id}`, {
+            method: "DELETE",
+          });
+          $("#reminder-popup").classList.add("hidden");
+          await refreshReminders();
+          showToast("提醒已删除");
+        },
+      }),
+    );
     card.appendChild(actions);
   }
   return card;
@@ -493,6 +561,22 @@ function setupEvents() {
       closeImportModal();
       await refreshReminders();
       showToast(`已加入 ${result.created.length} 条提醒`);
+    } catch (error) {
+      showToast(error.message);
+    }
+  };
+  $("#clear-conversation").onclick = async () => {
+    const confirmed = await confirmDelete({
+      title: "清空对话记录",
+      message: "删除当前保存的全部对话历史？",
+      detail: "长期记忆和提醒不会被删除，只清空最近对话上下文。",
+    });
+    if (!confirmed) return;
+    try {
+      await api("/api/conversation", {method: "DELETE"});
+      $("#chat-log").replaceChildren();
+      addMessage("bot", "对话记录已清空。接下来的提问会从新的上下文开始。");
+      showToast("对话记录已清空");
     } catch (error) {
       showToast(error.message);
     }

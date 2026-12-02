@@ -93,9 +93,13 @@ function renderFocusTaskOptions() {
   const select = $("#focus-task");
   const selected = select.value;
   select.replaceChildren(new Option("不关联任务", ""));
-  timeState.tasks.forEach((task) => {
-    select.appendChild(new Option(`${task.title} · ${task.course || "未分类"}`, task.task_id));
-  });
+  timeState.tasks
+    .filter((task) => task.status === "pending")
+    .forEach((task) => {
+      select.appendChild(
+        new Option(`${task.title} · ${task.course || "未分类"}`, task.task_id),
+      );
+    });
   if (Array.from(select.options).some((option) => option.value === selected)) {
     select.value = selected;
   }
@@ -219,7 +223,21 @@ function renderFocus() {
     const detail = document.createElement("p");
     detail.textContent =
       `完成 ${session.completion_percent}% · ${session.interruption_count} 次打断`;
-    item.appendChild(detail);
+    const actions = document.createElement("div");
+    actions.className = "study-actions";
+    actions.appendChild(
+      createDeleteButton({
+        title: "删除专注记录",
+        message: `删除“${session.title}”这条专注记录？`,
+        detail: "删除后，今日专注统计和复盘列表会同步更新。",
+        onConfirm: async () => {
+          await api(`/api/time/focus/${session.focus_id}`, {method: "DELETE"});
+          await refreshTime();
+          showToast("专注记录已删除");
+        },
+      }),
+    );
+    item.append(detail, actions);
     list.appendChild(item);
   });
 }
@@ -245,20 +263,36 @@ function renderTimeTasks() {
       `${task.due_at} · ${task.estimated_minutes} 分钟`,
     );
     const detail = document.createElement("p");
-    detail.textContent = `${task.course || "未分类"} · 优先级 ${task.priority}`;
+    detail.textContent =
+      `${task.course || "未分类"} · 优先级 ${task.priority} · ` +
+      (task.status === "done" ? "已完成" : "待完成");
     const actions = document.createElement("div");
     actions.className = "study-actions";
-    const done = document.createElement("button");
-    done.textContent = "完成";
-    done.onclick = async () => {
-      await api(`/api/time/tasks/${task.task_id}/done`, {
-        method: "POST",
-        body: "{}",
-      });
-      await refreshTime();
-      showToast("学习任务已完成");
-    };
-    actions.appendChild(done);
+    if (task.status !== "done") {
+      const done = document.createElement("button");
+      done.textContent = "完成";
+      done.onclick = async () => {
+        await api(`/api/time/tasks/${task.task_id}/done`, {
+          method: "POST",
+          body: "{}",
+        });
+        await refreshTime();
+        showToast("学习任务已完成");
+      };
+      actions.appendChild(done);
+    }
+    actions.appendChild(
+      createDeleteButton({
+        title: "删除学习任务",
+        message: `删除“${task.title}”？`,
+        detail: "关联的专注历史会保留，但不再关联这个任务。",
+        onConfirm: async () => {
+          await api(`/api/time/tasks/${task.task_id}`, {method: "DELETE"});
+          await refreshTime();
+          showToast("学习任务已删除");
+        },
+      }),
+    );
     item.append(detail, actions);
     list.appendChild(item);
   });
@@ -310,7 +344,19 @@ function renderExams() {
       await refreshTime();
       showToast("冲刺任务已生成");
     };
-    actions.appendChild(generate);
+    actions.append(
+      generate,
+      createDeleteButton({
+        title: "删除考试冲刺",
+        message: `删除“${exam.name}”及其生成的冲刺任务？`,
+        detail: "由这场考试自动生成的学习任务会一起删除。",
+        onConfirm: async () => {
+          await api(`/api/time/exams/${exam.exam_id}`, {method: "DELETE"});
+          await refreshTime();
+          showToast("考试及关联冲刺任务已删除");
+        },
+      }),
+    );
     item.append(countdown, detail, actions);
     list.appendChild(item);
   });
@@ -348,6 +394,22 @@ function setupTimeForms() {
       timeState.scheduleDirty = false;
       await refreshTime();
       showToast("已恢复示例课表");
+    } catch (error) {
+      showToast(error.message);
+    }
+  };
+  $("#clear-schedule").onclick = async () => {
+    const confirmed = await confirmDelete({
+      title: "清空课表",
+      message: "删除当前保存的全部课程安排？",
+      detail: "课表查询和提醒冲突检测会暂时没有课程数据。",
+    });
+    if (!confirmed) return;
+    try {
+      await api("/api/schedule", {method: "DELETE"});
+      timeState.scheduleDirty = false;
+      await refreshTime();
+      showToast("课表已清空");
     } catch (error) {
       showToast(error.message);
     }

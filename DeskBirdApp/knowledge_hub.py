@@ -312,6 +312,13 @@ class KnowledgeStore:
             )
         return self.get_mistake(mistake_id) if cursor.rowcount else None
 
+    def delete_mistake(self, mistake_id):
+        with connect_database(self.db_path) as connection:
+            cursor = connection.execute(
+                "DELETE FROM mistake WHERE mistake_id = ?", (int(mistake_id),)
+            )
+        return cursor.rowcount > 0
+
     def weak_points(self, limit=5):
         scores = {}
         with connect_database(self.db_path) as connection:

@@ -96,6 +96,10 @@ class ScheduleStore:
         self.save(courses)
         return courses
 
+    def clear(self):
+        self.save([])
+        return []
+
     def export_text(self):
         lines = []
         for item in sorted(

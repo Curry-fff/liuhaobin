@@ -137,6 +137,32 @@ class LearningDomainsTest(unittest.TestCase):
         self.assertEqual(5, len(tasks))
         self.assertEqual("exam:{}".format(exam["exam_id"]), tasks[0]["source"])
 
+    def test_delete_exam_also_removes_generated_tasks(self):
+        exam = self.time_store.add_exam(
+            "临时考试",
+            "2026-12-05 09:00",
+            "基础，方法",
+            now=self.now,
+        )
+        self.time_store.generate_exam_tasks(exam["exam_id"], self.now)
+        self.assertTrue(self.time_store.delete_exam(exam["exam_id"]))
+        self.assertIsNone(self.time_store.get_exam(exam["exam_id"]))
+        self.assertFalse(
+            any(
+                task["source"] == "exam:{}".format(exam["exam_id"])
+                for task in self.time_store.list_tasks(None)
+            )
+        )
+
+    def test_delete_completed_focus_record(self):
+        focus = self.time_store.start_focus("临时专注", now=self.now)
+        self.time_store.finish_focus(
+            focus["focus_id"],
+            now=self.now + datetime.timedelta(minutes=25),
+        )
+        self.assertTrue(self.time_store.delete_focus_session(focus["focus_id"]))
+        self.assertIsNone(self.time_store.get_focus(focus["focus_id"]))
+
     def test_paper_outline(self):
         paper = self.reading_store.add_paper(
             "示例论文",
@@ -177,6 +203,9 @@ class LearningDomainsTest(unittest.TestCase):
         self.assertIn("图神经网络", updated["outline"])
         turns = self.reading_store.list_turns(paper["paper_id"])
         self.assertEqual("核心方法是什么？", turns[0]["question"])
+        self.reading_store.delete_paper(paper["paper_id"])
+        self.assertIsNone(self.reading_store.get_paper(paper["paper_id"]))
+        self.assertEqual([], self.reading_store.list_turns(paper["paper_id"]))
 
     def test_rejects_empty_task(self):
         with self.assertRaises(DomainError):
@@ -230,6 +259,16 @@ class LearningDomainsTest(unittest.TestCase):
         self.assertEqual(1, weak[0]["mistake_count"])
         self.assertEqual(1, weak[0]["wrong_card_count"])
         self.assertEqual(3, weak[0]["score"])
+
+    def test_delete_mistake(self):
+        mistake = self.knowledge_store.add_mistake(
+            "临时题目？",
+            "临时答案",
+            topic="临时知识点",
+            now=self.now,
+        )
+        self.assertTrue(self.knowledge_store.delete_mistake(mistake["mistake_id"]))
+        self.assertIsNone(self.knowledge_store.get_mistake(mistake["mistake_id"]))
 
 
 if __name__ == "__main__":
