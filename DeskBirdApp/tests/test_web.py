@@ -55,7 +55,7 @@ class WebServerTest(unittest.TestCase):
         status, data = self.request("/api/status")
         self.assertEqual(200, status)
         self.assertEqual(10, data["tools"])
-        self.assertEqual("0.1.0-alpha.8", data["version"])
+        self.assertEqual("0.1.0-alpha.9", data["version"])
         self.assertIsNone(data["model"])
         self.assertEqual(0, data["latest_event_id"])
         request = urllib.request.Request(self.base + "/api/status")
@@ -137,7 +137,7 @@ class WebServerTest(unittest.TestCase):
         _, data = self.request("/api/tools")
         names = [item["function"]["name"] for item in data["tools"]]
         self.assertEqual(10, len(names))
-        self.assertIn("schedule_query", names)
+        self.assertIn("study_hub", names)
 
     def test_conflict_endpoint(self):
         status, data = self.request(
@@ -188,6 +188,87 @@ class WebServerTest(unittest.TestCase):
         _, reading_data = self.request("/api/reading/overview")
         self.assertEqual({"papers"}, set(reading_data))
         self.assertEqual([], reading_data["papers"])
+
+        self.state.time_store.add_task(
+            "软件测试复习",
+            "2026-11-24 19:00",
+            course="软件工程",
+        )
+        paper = self.state.reading_store.add_paper(
+            "主动学习提醒研究",
+            "摘要正文",
+            authors="测试作者",
+            outline=["研究问题：如何减少遗忘"],
+            extracted_text="论文指出主动提醒可以减少任务遗忘。",
+        )
+        _, reading_reply = self.request(
+            "/api/chat",
+            "POST",
+            {"message": "你能看到我在阅读域里导入的论文阅读吗"},
+        )
+        self.assertIn("主动学习提醒研究", reading_reply["reply"])
+        self.assertEqual("study_hub", reading_reply["actions"][0]["tool"])
+        self.assertEqual("papers", reading_reply["actions"][0]["arguments"]["action"])
+        paper_detail = self.state.agent.toolbox.call(
+            "study_hub",
+            {"action": "paper", "paper_id": paper["paper_id"]},
+        )
+        self.assertIn("论文指出主动提醒可以减少任务遗忘", paper_detail)
+
+        _, task_reply = self.request(
+            "/api/chat",
+            "POST",
+            {"message": "看看我的学习任务"},
+        )
+        self.assertIn("软件测试复习", task_reply["reply"])
+        self.assertEqual("tasks", task_reply["actions"][0]["arguments"]["action"])
+
+        self.state.knowledge_store.add_mistake(
+            "边界值测试有哪些取值？",
+            "min-1、min、min+1、max-1、max、max+1",
+            topic="边界值",
+            course="软件工程",
+        )
+        _, weak_reply = self.request(
+            "/api/chat",
+            "POST",
+            {"message": "我有哪些薄弱知识点"},
+        )
+        self.assertIn("边界值", weak_reply["reply"])
+        self.assertEqual(
+            "weak_points", weak_reply["actions"][0]["arguments"]["action"]
+        )
+
+        added = self.state.agent.toolbox.call(
+            "study_hub",
+            {
+                "action": "add_tasks",
+                "tasks": [
+                    {
+                        "title": "边界值专项",
+                        "course": "软件工程",
+                        "due_at": "2026-11-24 20:00",
+                        "estimated_minutes": 45,
+                        "priority": 1,
+                    }
+                ],
+            },
+        )
+        self.assertIn("边界值专项", added)
+        reminders = self.state.agent.toolbox.call(
+            "study_hub",
+            {
+                "action": "add_reminders",
+                "reminders": [
+                    {
+                        "content": "完成边界值专项",
+                        "remind_at": "2026-11-24 19:00",
+                        "repeat_type": "once",
+                    }
+                ],
+            },
+        )
+        self.assertIn("完成边界值专项", reminders)
 
     def test_create_task_and_generate_plan(self):
         _, created = self.request(

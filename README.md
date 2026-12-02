@@ -15,13 +15,14 @@
 
 团队项目“报时鸟（DeskBird）”面向大学生，把对话、提醒、学习计划、专注训练、
 知识复习和论文阅读组织成四个职责清楚的主入口。
+对话通过统一 `study_hub` 工具读取和写入时间、知识、阅读数据。
 
-当前版本：`v0.1.0-alpha.8`
+当前版本：`v0.1.0-alpha.9`
 
 快速入口：
 
 - 系统运行：`DeskBirdApp/README.md`
-- 当前 PPT：`AlphaSprint/PPT/报时鸟-Alpha冲刺答辩-v0.1.0-alpha.8.pptx`
+- 当前 PPT：`AlphaSprint/PPT/报时鸟-Alpha冲刺答辩-v0.1.0-alpha.9.pptx`
 - Alpha Vlog：`AlphaSprint/vlog/报时鸟-Alpha冲刺Vlog.mp4`
 
 ## 系统运行流程

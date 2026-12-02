@@ -7,7 +7,7 @@ from bootstrap import ensure_agent_project_on_path
 
 ensure_agent_project_on_path()
 
-from planner import OfflinePlanner  # noqa: E402
+from planner import LLMPlanner, OfflinePlanner  # noqa: E402
 from tools import ToolError  # noqa: E402
 from input_normalizer import normalize_input  # noqa: E402
 import llm  # noqa: E402
@@ -259,7 +259,14 @@ class ReminderPlanner:
                 weekday = re.search(r"(?:周|星期)[一二三四五六日天]", message)
                 if weekday:
                     day = weekday.group(0)
-            return self._call("schedule_query", {"day": day}, memory)
+            return self._call(
+                "study_hub", {"action": "schedule", "day": day}, memory
+            )
+
+        if not isinstance(self.base, LLMPlanner):
+            study_reply = self._study_domain(message)
+            if study_reply is not None:
+                return self._call("study_hub", study_reply, memory)
 
         spec = self.parser.parse(message, now=self.clock())
         if spec:
@@ -293,6 +300,24 @@ class ReminderPlanner:
             ]
             return fallback_reply
         return reply
+
+    @staticmethod
+    def _study_domain(message):
+        if re.search(r"阅读域|论文", message):
+            return {"action": "papers"}
+        if re.search(r"薄弱|弱项|最差的知识点", message):
+            return {"action": "weak_points"}
+        if re.search(r"复习卡|今天.*复习|需要复习", message):
+            return {"action": "review_cards"}
+        if re.search(r"课程资料|课程笔记|我的笔记|知识点笔记", message):
+            return {"action": "notes"}
+        if re.search(r"考试.*(?:有|安排|还剩|哪些)|(?:有|查看).*考试", message):
+            return {"action": "exams"}
+        if re.search(r"学习任务|时间清单|任务清单|待办任务", message):
+            return {"action": "tasks"}
+        if re.search(r"学习概览|学习情况|总体安排", message):
+            return {"action": "overview"}
+        return None
 
     def _call(self, name, arguments, memory):
         try:

@@ -27,7 +27,8 @@
 - `content_importer.py`：PPTX、DOCX、TXT、MD 与 PDF 的本地文字提取；
 - `reading_hub.py`：论文题录、PDF 文件、阅读状态、问答记录和动态阅读卡；
 - `study_common.py`：三个学习域共用的数据库连接与文本分析工具；
-- `reminder_toolbox.py`：在原有 9 个工具上增加课表查询，工具总数保持 10；
+- `study_tool.py`：让对话统一读取课表、任务、考试、薄弱点、课程资料和论文，并可写入任务与提醒；
+- `reminder_toolbox.py`：在原有 9 个工具上增加统一学习域工具，工具总数保持 10；
 - `web_server.py`：REST API、到期事件推送和后台值守线程；
 - `web/`：真实可交互网页，支持文字、浏览器语音、提醒面板和主动弹窗；
 - `app.py`：命令行入口与值守扫描。

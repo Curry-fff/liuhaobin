@@ -44,6 +44,10 @@ class AppState:
         self.papers_dir = os.path.join(os.path.dirname(learning_db), "papers")
         os.makedirs(self.papers_dir, exist_ok=True)
         self.clock = clock or datetime.datetime.now
+        self.agent.toolbox.time_store = self.time_store
+        self.agent.toolbox.knowledge_store = self.knowledge_store
+        self.agent.toolbox.reading_store = self.reading_store
+        self.agent.toolbox.clock = self.clock
         self._events = []
         self._next_event_id = 1
         self._state_lock = threading.Lock()

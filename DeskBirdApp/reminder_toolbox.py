@@ -6,7 +6,7 @@ from bootstrap import ensure_agent_project_on_path
 
 ensure_agent_project_on_path()
 
-from schedule import query_schedule  # noqa: E402
+from study_tool import run_study_tool  # noqa: E402
 from tools import LocalToolBox, ToolError  # noqa: E402
 
 
@@ -14,17 +14,94 @@ EXTRA_TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "schedule_query",
-            "description": "查询今天、明天或指定星期的课程表。",
+            "name": "study_hub",
+            "description": (
+                "统一访问课表、学习任务、考试、薄弱知识点、课程资料与复习卡、"
+                "阅读域论文，并可把计划写入任务或提醒。用户询问导入的论文、"
+                "薄弱点、笔记或时间清单时必须使用此工具，不能只看 workspace 文件。"
+                "用户给出论文编号、要求总结具体论文或查看阅读卡时，必须使用 "
+                "action=paper 并传入 paper_id。"
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "overview",
+                            "schedule",
+                            "weak_points",
+                            "review_cards",
+                            "notes",
+                            "papers",
+                            "paper",
+                            "tasks",
+                            "exams",
+                            "add_tasks",
+                            "add_reminders",
+                        ],
+                        "description": "要执行的学习域操作",
+                    },
                     "day": {
                         "type": "string",
                         "description": "today、tomorrow 或 周一/周二等",
-                    }
+                    },
+                    "query": {
+                        "type": "string",
+                        "description": "课程资料或论文的标题、课程、关键词",
+                    },
+                    "paper_id": {
+                        "type": "integer",
+                        "description": "阅读域中的论文编号；具体论文问答必须传此参数",
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["pending", "done", "all"],
+                        "description": "任务状态筛选",
+                    },
+                    "tasks": {
+                        "type": "array",
+                        "description": "批量加入时间域的任务",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "title": {"type": "string"},
+                                "course": {"type": "string"},
+                                "due_at": {
+                                    "type": "string",
+                                    "description": "YYYY-MM-DD HH:MM",
+                                },
+                                "estimated_minutes": {"type": "integer"},
+                                "priority": {
+                                    "type": "integer",
+                                    "description": "1 高、2 中、3 低",
+                                },
+                            },
+                            "required": ["title", "due_at"],
+                        },
+                    },
+                    "reminders": {
+                        "type": "array",
+                        "description": "批量加入提醒",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "content": {"type": "string"},
+                                "remind_at": {
+                                    "type": "string",
+                                    "description": "YYYY-MM-DD HH:MM",
+                                },
+                                "repeat_type": {
+                                    "type": "string",
+                                    "enum": ["once", "daily", "interval"],
+                                },
+                                "repeat_interval": {"type": "integer"},
+                            },
+                            "required": ["content", "remind_at"],
+                        },
+                    },
                 },
-                "required": [],
+                "required": ["action"],
             },
         },
     }
@@ -32,7 +109,7 @@ EXTRA_TOOLS = [
 
 
 class ReminderToolBox:
-    """原有九个工具加课表查询共十个; 提醒是核心服务, 不膨胀工具数。"""
+    """原有九个工具加统一学习域工具共十个。"""
 
     def __init__(self, scheduler, base=None, schedule_store=None):
         self.scheduler = scheduler
@@ -43,6 +120,10 @@ class ReminderToolBox:
             )
         )
         self.schedule_store = schedule_store
+        self.time_store = None
+        self.knowledge_store = None
+        self.reading_store = None
+        self.clock = None
 
     def schemas(self):
         return self.base.schemas() + EXTRA_TOOLS
@@ -89,13 +170,18 @@ class ReminderToolBox:
                 return "提醒 #{} 已推迟到 {}。".format(
                     reminder_id, reminder["remind_at"]
                 )
-            if name == "schedule_query":
-                return query_schedule(
-                    arguments.get("day", "today"),
+            if name == "study_hub":
+                return run_study_tool(
+                    arguments,
+                    scheduler=self.scheduler,
                     schedule_store=self.schedule_store,
+                    time_store=self.time_store,
+                    knowledge_store=self.knowledge_store,
+                    reading_store=self.reading_store,
+                    clock=self.clock,
                 )
         except (KeyError, TypeError, ValueError) as error:
-            raise ToolError("提醒参数不正确: {}".format(error))
+            raise ToolError("工具参数不正确: {}".format(error))
         return self.base.call(name, arguments)
 
     def _list_text(self):

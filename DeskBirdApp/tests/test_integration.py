@@ -41,7 +41,8 @@ class IntegrationTest(unittest.TestCase):
     def test_schedule_query(self):
         reply = self.agent.chat("明天有什么课")
         self.assertIn("课表", reply["text"])
-        self.assertEqual("schedule_query", reply["actions"][0]["tool"])
+        self.assertEqual("study_hub", reply["actions"][0]["tool"])
+        self.assertEqual("schedule", reply["actions"][0]["arguments"]["action"])
 
     def test_chinese_ordinal_is_equivalent_to_arabic_number(self):
         self.agent.chat("记一下 买牛奶")
@@ -51,7 +52,8 @@ class IntegrationTest(unittest.TestCase):
     def test_tool_count_stays_at_ten(self):
         names = [item["function"]["name"] for item in self.agent.toolbox.schemas()]
         self.assertEqual(10, len(names))
-        self.assertIn("schedule_query", names)
+        self.assertIn("study_hub", names)
+        self.assertNotIn("schedule_query", names)
 
     def test_api_key_switches_agent_to_llm_planner(self):
         with mock.patch.dict(
