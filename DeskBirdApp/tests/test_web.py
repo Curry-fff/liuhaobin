@@ -1,5 +1,6 @@
 import base64
 import datetime
+import http.client
 import io
 import json
 import os
@@ -13,7 +14,7 @@ from unittest import mock
 
 from pypdf import PdfWriter
 from app import create_agent
-from web_server import AppState, create_server
+from web_server import MAX_REQUEST_BYTES, AppState, create_server
 
 
 class WebServerTest(unittest.TestCase):
@@ -54,9 +55,25 @@ class WebServerTest(unittest.TestCase):
         status, data = self.request("/api/status")
         self.assertEqual(200, status)
         self.assertEqual(10, data["tools"])
-        self.assertEqual("0.1.0-alpha.7", data["version"])
+        self.assertEqual("0.1.0-alpha.8", data["version"])
         self.assertIsNone(data["model"])
         self.assertEqual(0, data["latest_event_id"])
+        request = urllib.request.Request(self.base + "/api/status")
+        with urllib.request.urlopen(request, timeout=3) as response:
+            self.assertEqual("nosniff", response.headers["X-Content-Type-Options"])
+            self.assertEqual("SAMEORIGIN", response.headers["X-Frame-Options"])
+
+        connection = http.client.HTTPConnection(
+            "127.0.0.1", self.server.server_port, timeout=3
+        )
+        connection.putrequest("POST", "/api/chat")
+        connection.putheader("Content-Type", "application/json")
+        connection.putheader("Content-Length", str(MAX_REQUEST_BYTES + 1))
+        connection.endheaders()
+        response = connection.getresponse()
+        self.assertEqual(400, response.status)
+        self.assertIn("32 MB", response.read().decode("utf-8"))
+        connection.close()
 
     def test_index_is_served(self):
         request = urllib.request.Request(self.base + "/")

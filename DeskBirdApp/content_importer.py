@@ -7,7 +7,7 @@ import re
 import threading
 import warnings
 import zipfile
-from xml.etree import ElementTree
+from defusedxml import ElementTree
 
 from study_common import DomainError
 

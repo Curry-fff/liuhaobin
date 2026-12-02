@@ -3,6 +3,7 @@
 *.db
 __pycache__/
 *.py[cod]
+.chart-data-*/
 DeskBirdApp/data/*.json
 DeskBirdApp/data/**/*.json
 DeskBirdApp/data/*.pid

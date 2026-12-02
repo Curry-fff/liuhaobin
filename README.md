@@ -16,12 +16,12 @@
 团队项目“报时鸟（DeskBird）”面向大学生，把对话、提醒、学习计划、专注训练、
 知识复习和论文阅读组织成四个职责清楚的主入口。
 
-当前版本：`v0.1.0-alpha.7`
+当前版本：`v0.1.0-alpha.8`
 
 快速入口：
 
 - 系统运行：`DeskBirdApp/README.md`
-- 当前 PPT：`AlphaSprint/PPT/报时鸟-Alpha冲刺答辩-v0.1.0-alpha.7.pptx`
+- 当前 PPT：`AlphaSprint/PPT/报时鸟-Alpha冲刺答辩-v0.1.0-alpha.8.pptx`
 - Alpha Vlog：`AlphaSprint/vlog/报时鸟-Alpha冲刺Vlog.mp4`
 
 ## 系统运行流程
@@ -31,6 +31,7 @@
 - Windows 10/11。
 - Python 3.8 或更高版本。
 - Chrome 或 Edge 浏览器。
+- PDF 文档导入需要安装 `DeskBirdApp/requirements.txt`。
 
 ### 2. 获取仓库
 
@@ -43,10 +44,11 @@ cd liuhaobin
 
 ```powershell
 cd DeskBirdApp
+python -m pip install -r requirements.txt
 .\verify_alpha.ps1
 ```
 
-验收脚本会执行 71 个自动化测试，并检查服务启动、对话 API、提醒事件、
+验收脚本会执行 94 个自动化测试，并检查服务启动、对话 API、提醒事件、
 时间域接口、知识域接口和阅读域接口。
 
 ### 4. 启动系统
@@ -64,10 +66,11 @@ cd DeskBirdApp
 3. 查看提醒、完成或推迟提醒，并验证课程冲突检测。
 4. 添加学习任务并生成每日计划。
 5. 开始专注，记录一次打断并继续。
-6. 在知识页添加课程笔记并生成复习卡。
-7. 记录错题，查看薄弱知识点排名。
-8. 在阅读页添加论文摘要并生成结构化提纲。
-9. 点击“触发主动提醒演示”，查看弹窗和语音播报。
+6. 在知识页导入 PDF、PPTX 或 DOCX，生成分层复习卡。
+7. 导入错题文档，查看薄弱知识点排名。
+8. 在阅读页导入 PDF，体验预览、提问、翻译和动态阅读卡。
+9. 删除不需要的提醒、任务、笔记、复习卡或论文。
+10. 点击“触发主动提醒演示”，查看弹窗和语音播报。
 
 大模型配置方法见 `DeskBirdApp/README.md`。没有 API Key 时系统自动使用离线规则。
 

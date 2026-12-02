@@ -6,7 +6,6 @@ import json
 import os
 import re
 import threading
-import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
@@ -24,6 +23,7 @@ import llm_features
 
 
 WEB_ROOT = os.path.join(APP_ROOT, "web")
+MAX_REQUEST_BYTES = 32 * 1024 * 1024
 
 
 class AppState:
@@ -249,11 +249,6 @@ def create_server(state, host="127.0.0.1", port=0):
             if path == "/api/conversation":
                 self._json({"messages": self.app_state.agent.history()})
                 return
-            if path == "/api/conversation":
-                self._json(
-                    {"messages": self.app_state.agent.history()}
-                )
-                return
             if path == "/api/schedule":
                 self._json(self._schedule_payload())
                 return
@@ -289,7 +284,7 @@ def create_server(state, host="127.0.0.1", port=0):
                     int(paper_file_match.group(1))
                 )
                 if resolved is None:
-                    self._json({"error": "没有找到该论文的 PDF 文件"}, status=404)
+                    self._status_only(404)
                     return
                 paper, file_path = resolved
                 self._pdf(paper, file_path)
@@ -329,7 +324,7 @@ def create_server(state, host="127.0.0.1", port=0):
             if path == "/styles.css":
                 self._file("styles.css", "text/css; charset=utf-8")
                 return
-            self._json({"error": "not found"}, status=404)
+            self._status_only(404)
 
         def do_HEAD(self):
             path = urlparse(self.path).path
@@ -873,6 +868,8 @@ def create_server(state, host="127.0.0.1", port=0):
 
         def _read_json(self):
             length = int(self.headers.get("Content-Length") or 0)
+            if length < 0 or length > MAX_REQUEST_BYTES:
+                raise DomainError("请求内容超过 32 MB 上限")
             raw = self.rfile.read(length)
             return json.loads(raw.decode("utf-8") or "{}")
 
@@ -921,6 +918,7 @@ def create_server(state, host="127.0.0.1", port=0):
             self.send_header("Content-Disposition", disposition)
             self.send_header("Accept-Ranges", "bytes")
             self.send_header("Cache-Control", "private, max-age=0")
+            self._security_headers()
             if status == 206:
                 self.send_header(
                     "Content-Range", "bytes {}-{}/{}".format(start, end, size)
@@ -947,8 +945,21 @@ def create_server(state, host="127.0.0.1", port=0):
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            self._security_headers()
             self.end_headers()
             self.wfile.write(body)
+
+        def _status_only(self, status):
+            self.send_response(status)
+            self.send_header("Content-Length", "0")
+            self.send_header("Cache-Control", "no-store")
+            self._security_headers()
+            self.end_headers()
+
+        def _security_headers(self):
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "SAMEORIGIN")
+            self.send_header("Referrer-Policy", "no-referrer")
 
         def log_message(self, *args):
             return
@@ -969,8 +980,8 @@ class SchedulerWorker(threading.Thread):
         while not self.stop_event.wait(self.interval):
             try:
                 self.state.tick()
-            except Exception:
-                # 单次扫描失败不应结束整个提醒值守线程。
+            except Exception:  # nosec B112
+                # 单次扫描失败不应结束整个提醒值守线程，下一轮继续扫描。
                 continue
 
     def stop(self):

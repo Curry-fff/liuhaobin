@@ -78,7 +78,9 @@ python DeskBirdApp/app.py --watch 5
 
 停止服务时双击 `停止报时鸟.bat`。
 
-PDF 预览和文字提取使用 `pypdf`。首次运行前在 `DeskBirdApp` 目录执行：
+PDF 预览和文字提取使用 `pypdf`，图片型页面使用 `PyMuPDF` 渲染和
+`RapidOCR` 识别，OOXML 使用安全的 `defusedxml` 解析。首次运行前在
+`DeskBirdApp` 目录执行：
 
 ```powershell
 python -m pip install -r requirements.txt

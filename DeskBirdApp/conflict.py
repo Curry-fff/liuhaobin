@@ -1,7 +1,6 @@
 """提醒冲突检测和可用时间建议。"""
 
 import datetime
-import re
 
 from schedule import SAMPLE_SCHEDULE, WEEKDAY_NAMES
 
