@@ -204,6 +204,34 @@ class WebServerTest(unittest.TestCase):
         _, overview = self.request("/api/knowledge/overview")
         self.assertGreaterEqual(len(overview["cards"]), 1)
 
+    def test_delete_note_and_review_card_endpoints(self):
+        _, first = self.request(
+            "/api/knowledge/notes",
+            "POST",
+            {
+                "title": "待删除笔记",
+                "content": "软件测试可以发现缺陷。回归测试保证修改没有破坏功能。",
+            },
+        )
+        note_id = first["note"]["note_id"]
+        _, overview = self.request("/api/knowledge/overview")
+        cards = [item for item in overview["cards"] if item["note_id"] == note_id]
+        self.assertGreaterEqual(len(cards), 1)
+
+        status, _ = self.request(
+            "/api/knowledge/cards/{}".format(cards[0]["card_id"]),
+            "DELETE",
+        )
+        self.assertEqual(200, status)
+        status, _ = self.request(
+            "/api/knowledge/notes/{}".format(note_id),
+            "DELETE",
+        )
+        self.assertEqual(200, status)
+        _, overview = self.request("/api/knowledge/overview")
+        self.assertNotIn(note_id, [item["note_id"] for item in overview["notes"]])
+        self.assertNotIn(note_id, [item["note_id"] for item in overview["cards"]])
+
     def test_import_docx_to_review_cards(self):
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w") as archive:

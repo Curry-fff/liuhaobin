@@ -104,6 +104,27 @@ class LearningDomainsTest(unittest.TestCase):
         self.assertEqual(3, updated["interval_days"])
         self.assertEqual("2026-12-03", updated["next_review_at"])
 
+    def test_delete_note_cascades_to_review_cards(self):
+        note = self.knowledge_store.add_note(
+            "临时笔记",
+            "事务具有原子性。事务具有一致性。",
+            now=self.now,
+        )
+        self.assertTrue(self.knowledge_store.delete_note(note["note_id"]))
+        self.assertIsNone(self.knowledge_store.get_note(note["note_id"]))
+        self.assertEqual([], self.knowledge_store.due_cards("2026-11-30"))
+
+    def test_delete_individual_review_card(self):
+        self.knowledge_store.add_note(
+            "数据库",
+            "事务具有原子性。事务具有一致性。",
+            now=self.now,
+        )
+        card = self.knowledge_store.due_cards("2026-11-30")[0]
+        self.assertTrue(self.knowledge_store.delete_card(card["card_id"]))
+        remaining = self.knowledge_store.due_cards("2026-11-30")
+        self.assertNotIn(card["card_id"], [item["card_id"] for item in remaining])
+
     def test_exam_generates_study_tasks(self):
         exam = self.time_store.add_exam(
             "软件测试考试",

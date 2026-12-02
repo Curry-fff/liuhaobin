@@ -123,6 +123,25 @@ function renderNotes() {
       optional.append(document.createTextNode(note.optional_points));
       item.appendChild(optional);
     }
+    const actions = document.createElement("div");
+    actions.className = "study-actions";
+    const remove = document.createElement("button");
+    remove.textContent = "删除笔记及复习卡";
+    remove.onclick = async () => {
+      const confirmed = window.confirm(
+        `删除“${note.title}”及它生成的全部复习卡？此操作无法撤销。`,
+      );
+      if (!confirmed) return;
+      try {
+        await api(`/api/knowledge/notes/${note.note_id}`, {method: "DELETE"});
+        await refreshKnowledge();
+        showToast("课程笔记及其复习卡已删除");
+      } catch (error) {
+        showToast(error.message);
+      }
+    };
+    actions.appendChild(remove);
+    item.appendChild(actions);
     list.appendChild(item);
   });
 }
@@ -169,13 +188,26 @@ function renderReviewCards() {
     forgotten.textContent = "没记住";
     forgotten.className = "hidden";
     forgotten.onclick = () => answerReviewCard(card.card_id, false);
+    const remove = document.createElement("button");
+    remove.textContent = "删除这张卡";
+    remove.onclick = async () => {
+      const confirmed = window.confirm("删除这张复习卡？此操作无法撤销。");
+      if (!confirmed) return;
+      try {
+        await api(`/api/knowledge/cards/${card.card_id}`, {method: "DELETE"});
+        await refreshKnowledge();
+        showToast("复习卡已删除");
+      } catch (error) {
+        showToast(error.message);
+      }
+    };
     reveal.onclick = () => {
       answer.classList.remove("hidden");
       reveal.classList.add("hidden");
       remembered.classList.remove("hidden");
       forgotten.classList.remove("hidden");
     };
-    actions.append(reveal, remembered, forgotten);
+    actions.append(reveal, remembered, forgotten, remove);
     item.append(priority, question, answer, actions);
     list.appendChild(item);
   });

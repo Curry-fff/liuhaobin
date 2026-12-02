@@ -763,6 +763,30 @@ def create_server(state, host="127.0.0.1", port=0):
             except (ValueError, TypeError) as error:
                 self._json({"error": str(error)}, status=400)
 
+        def do_DELETE(self):
+            path = urlparse(self.path).path
+            note_match = re.fullmatch(r"/api/knowledge/notes/(\d+)", path)
+            card_match = re.fullmatch(r"/api/knowledge/cards/(\d+)", path)
+            if note_match:
+                changed = self.app_state.knowledge_store.delete_note(
+                    int(note_match.group(1))
+                )
+                if not changed:
+                    self._json({"error": "没有找到该课程笔记"}, status=404)
+                    return
+                self._json({"ok": True})
+                return
+            if card_match:
+                changed = self.app_state.knowledge_store.delete_card(
+                    int(card_match.group(1))
+                )
+                if not changed:
+                    self._json({"error": "没有找到该复习卡"}, status=404)
+                    return
+                self._json({"ok": True})
+                return
+            self._json({"error": "not found"}, status=404)
+
         def _read_json(self):
             length = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(length)

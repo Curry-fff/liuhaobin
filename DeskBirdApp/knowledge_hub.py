@@ -160,6 +160,21 @@ class KnowledgeStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def delete_note(self, note_id):
+        with connect_database(self.db_path) as connection:
+            row = connection.execute(
+                "SELECT note_id FROM knowledge_note WHERE note_id = ?", (int(note_id),)
+            ).fetchone()
+            if row is None:
+                return False
+            connection.execute(
+                "DELETE FROM review_card WHERE note_id = ?", (int(note_id),)
+            )
+            connection.execute(
+                "DELETE FROM knowledge_note WHERE note_id = ?", (int(note_id),)
+            )
+        return True
+
     def due_cards(self, day=None):
         target = day or datetime.date.today().strftime(DATE_FORMAT)
         with connect_database(self.db_path) as connection:
@@ -197,9 +212,10 @@ class KnowledgeStore:
                     "correct_count = correct_count + 1 WHERE card_id = ?",
                     (
                         next_interval,
-                        (current.date() + datetime.timedelta(days=next_interval)).strftime(
-                            DATE_FORMAT
-                        ),
+                        (
+                            current.date()
+                            + datetime.timedelta(days=next_interval)
+                        ).strftime(DATE_FORMAT),
                         int(card_id),
                     ),
                 )
@@ -218,6 +234,13 @@ class KnowledgeStore:
                 "SELECT * FROM review_card WHERE card_id = ?", (int(card_id),)
             ).fetchone()
         return dict(updated)
+
+    def delete_card(self, card_id):
+        with connect_database(self.db_path) as connection:
+            cursor = connection.execute(
+                "DELETE FROM review_card WHERE card_id = ?", (int(card_id),)
+            )
+        return bool(cursor.rowcount)
 
     def add_mistake(
         self,

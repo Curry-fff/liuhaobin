@@ -166,7 +166,7 @@ python -m unittest discover -s DeskBirdApp/tests -t DeskBirdApp -v
 - 后台工具仍可在对话中调用；
 - 对话中的工具调用仍可用，但不提供无交互的工具列表页；
 - 到期事件可触发弹窗与语音；
-- 86 个自动化测试通过。
+- 89 个自动化测试通过。
 
 尚未实现：
 
