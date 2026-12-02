@@ -86,6 +86,7 @@ python -m pip install -r requirements.txt
 知识域支持 `.pdf`、新版 `.pptx`、`.docx`、`.txt` 和 `.md`：
 
 - 课程材料会生成摘要、关键词、重点、非重点和带重要度原因的复习卡；
+- 没有文字层的图片型 PDF 会自动在本机运行 OCR，再把提取文本交给 DeepSeek；
 - 错题文档只提取材料中明确存在的题目与答案，不会把普通正文当作错题；
 - 旧版 `.doc`、`.ppt` 需要先另存为新版格式；
 - 图片型扫描件没有 OCR，无法直接提取文字。
@@ -165,7 +166,7 @@ python -m unittest discover -s DeskBirdApp/tests -t DeskBirdApp -v
 - 后台工具仍可在对话中调用；
 - 对话中的工具调用仍可用，但不提供无交互的工具列表页；
 - 到期事件可触发弹窗与语音；
-- 84 个自动化测试通过。
+- 86 个自动化测试通过。
 
 尚未实现：
 

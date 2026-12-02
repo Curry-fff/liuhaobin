@@ -189,16 +189,19 @@ function setupKnowledgeForms() {
     if (!file) return;
     const button = form.querySelector('button[type="submit"]');
     try {
-      const result = await runBusy(button, "正在提取并分析…", async () =>
-        api("/api/knowledge/import-document", {
-          method: "POST",
-          body: JSON.stringify({
-            filename: file.name,
-            title: form.elements.title.value,
-            course: form.elements.course.value,
-            data_base64: await fileToBase64(file),
+      const result = await runBusy(
+        button,
+        "正在本地 OCR 并分析，图片型 PDF 约需 1 分钟…",
+        async () =>
+          api("/api/knowledge/import-document", {
+            method: "POST",
+            body: JSON.stringify({
+              filename: file.name,
+              title: form.elements.title.value,
+              course: form.elements.course.value,
+              data_base64: await fileToBase64(file),
+            }),
           }),
-        }),
       );
       form.reset();
       await refreshKnowledge();

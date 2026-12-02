@@ -4,7 +4,11 @@ import zipfile
 from unittest import mock
 
 import content_importer
-from content_importer import extract_material_text
+from content_importer import (
+    _pdf_text_needs_ocr,
+    _remove_repeated_pdf_lines,
+    extract_material_text,
+)
 from study_common import DomainError
 
 
@@ -61,6 +65,23 @@ class ContentImporterTest(unittest.TestCase):
         ):
             text = extract_material_text("课程资料.pdf", b"%PDF-test")
         self.assertEqual("PDF 课件正文", text)
+
+    def test_detects_pdf_with_only_repeated_page_furniture(self):
+        pages = [
+            "《第3章 计算机图形管线》\n- {}/29页 -".format(index)
+            for index in range(1, 30)
+        ]
+        self.assertTrue(_pdf_text_needs_ocr(pages))
+
+    def test_removes_repeated_ocr_headers_and_page_numbers(self):
+        pages = [
+            "《第3章 计算机图形管线》\n- 1/3页 -\n顶点处理把坐标转换到裁剪空间",
+            "《第3章 计算机图形管线》\n- 2/3页 -\n图元装配把顶点组合成三角形",
+            "《第3章 计算机图形管线》\n- 3/3页 -\n光栅化确定覆盖哪些像素",
+        ]
+        cleaned = _remove_repeated_pdf_lines(pages)
+        self.assertNotIn("计算机图形管线", "\n".join(cleaned))
+        self.assertIn("光栅化确定覆盖哪些像素", cleaned[2])
 
 
 if __name__ == "__main__":

@@ -4,6 +4,8 @@ import base64
 import io
 import os
 import re
+import threading
+import warnings
 import zipfile
 from xml.etree import ElementTree
 
@@ -12,6 +14,9 @@ from study_common import DomainError
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_EXTRACTED_CHARS = 120000
+MAX_OCR_PAGES = 60
+_OCR_ENGINE = None
+_OCR_LOCK = threading.Lock()
 
 
 def decode_upload(value, max_bytes=MAX_UPLOAD_BYTES):
@@ -78,10 +83,15 @@ def extract_pdf_text(data):
             title = str((reader.metadata or {}).get("/Title") or "").strip()
         except Exception:
             title = ""
+        text = _join_pdf_pages(pages)
+        if _pdf_text_needs_ocr(pages):
+            ocr_text = _ocr_pdf(data, len(reader.pages))
+            if len(ocr_text) > len(text):
+                text = ocr_text
         return {
             "title": title,
             "page_count": len(reader.pages),
-            "text": _clean_text("\n\n".join(pages))[:MAX_EXTRACTED_CHARS],
+            "text": _clean_text(text)[:MAX_EXTRACTED_CHARS],
         }
     except DomainError:
         raise
@@ -158,6 +168,133 @@ def _decode_text(data):
         except UnicodeDecodeError:
             continue
     raise DomainError("文本文件编码无法识别，请另存为 UTF-8")
+
+
+def _join_pdf_pages(pages):
+    return "\n\n".join(
+        "--- page {} ---\n{}".format(index, page.strip())
+        for index, page in enumerate(pages, start=1)
+        if page.strip()
+    )
+
+
+def _pdf_text_needs_ocr(pages):
+    if not pages:
+        return True
+    page_count = len(pages)
+    total = sum(len(page.strip()) for page in pages)
+    if total < max(120, page_count * 35):
+        return True
+    line_pages = {}
+    for page in pages:
+        for line in {
+            _normalize_pdf_line(item)
+            for item in page.splitlines()
+            if _normalize_pdf_line(item)
+        }:
+            line_pages[line] = line_pages.get(line, 0) + 1
+    repeated = {
+        line
+        for line, count in line_pages.items()
+        if count >= max(3, page_count * 0.6) and len(line) <= 100
+    }
+    informative = 0
+    for page in pages:
+        for line in page.splitlines():
+            normalized = _normalize_pdf_line(line)
+            if (
+                normalized
+                and normalized not in repeated
+                and not _is_pdf_noise(normalized)
+            ):
+                informative += len(normalized)
+    return informative < max(100, page_count * 25)
+
+
+def _ocr_pdf(data, page_count):
+    if page_count > MAX_OCR_PAGES:
+        raise DomainError(
+            "PDF 共 {} 页且缺少可用文字层，超过本地 OCR 的 {} 页上限".format(
+                page_count, MAX_OCR_PAGES
+            )
+        )
+    try:
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore",
+                message="builtin type Swig.*",
+                category=DeprecationWarning,
+            )
+            import fitz
+            from rapidocr_onnxruntime import RapidOCR
+    except ImportError:
+        raise DomainError(
+            "图片型 PDF 需要本地 OCR，请先执行 pip install -r requirements.txt"
+        )
+
+    global _OCR_ENGINE
+    with _OCR_LOCK:
+        if _OCR_ENGINE is None:
+            _OCR_ENGINE = RapidOCR()
+        document = fitz.open(stream=data, filetype="pdf")
+        pages = []
+        try:
+            for page in document:
+                pixmap = page.get_pixmap(
+                    matrix=fitz.Matrix(1.35, 1.35),
+                    colorspace=fitz.csRGB,
+                    alpha=False,
+                )
+                result, _elapsed = _OCR_ENGINE(pixmap.tobytes("png"))
+                lines = [
+                    str(item[1]).strip()
+                    for item in (result or [])
+                    if len(item) > 1 and str(item[1]).strip()
+                ]
+                pages.append("\n".join(lines))
+        finally:
+            document.close()
+    return _join_pdf_pages(_remove_repeated_pdf_lines(pages))
+
+
+def _remove_repeated_pdf_lines(pages):
+    page_count = max(1, len(pages))
+    line_pages = {}
+    for page in pages:
+        for line in {
+            _normalize_pdf_line(item)
+            for item in page.splitlines()
+            if _normalize_pdf_line(item)
+        }:
+            line_pages[line] = line_pages.get(line, 0) + 1
+    repeated = {
+        line
+        for line, count in line_pages.items()
+        if count >= max(3, page_count * 0.6) and len(line) <= 100
+    }
+    cleaned = []
+    for page in pages:
+        lines = []
+        for line in page.splitlines():
+            normalized = _normalize_pdf_line(line)
+            if not normalized or normalized in repeated or _is_pdf_noise(normalized):
+                continue
+            if not lines or lines[-1] != normalized:
+                lines.append(normalized)
+        cleaned.append("\n".join(lines))
+    return cleaned
+
+
+def _normalize_pdf_line(value):
+    return re.sub(r"\s+", " ", str(value or "")).strip()
+
+
+def _is_pdf_noise(line):
+    if line in ("雨课堂", "i", "1i1"):
+        return True
+    return bool(
+        re.fullmatch(r"[-—－ ]*\d+\s*/\s*\d+\s*页?[-—－ ]*", line)
+    )
 
 
 def _clean_text(text):
